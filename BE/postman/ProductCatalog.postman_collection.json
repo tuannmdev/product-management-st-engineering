@@ -1,0 +1,2186 @@
+{
+  "info": {
+    "_postman_id": "e0b0a02e-dfe9-5caf-8e95-9e1371f09c37",
+    "name": "Product Catalog API",
+    "description": "End-to-end scenarios for the Product Catalog API: authentication, dynamic attributes, optimistic concurrency (ETag/If-Match), idempotency, stock consistency, image upload and role-based access. Run the folders in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get(\"runId\")) {",
+          "  pm.collectionVariables.set(\"runId\", Date.now().toString(36).toUpperCase());",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "viewerToken",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "brandId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "productSlug",
+      "value": ""
+    },
+    {
+      "key": "productEtag",
+      "value": ""
+    },
+    {
+      "key": "variantId",
+      "value": ""
+    },
+    {
+      "key": "extraVariantId",
+      "value": ""
+    },
+    {
+      "key": "extraVariantEtag",
+      "value": ""
+    },
+    {
+      "key": "imageId",
+      "value": ""
+    },
+    {
+      "key": "createKey",
+      "value": ""
+    },
+    {
+      "key": "stockKey",
+      "value": ""
+    },
+    {
+      "key": "newBrandId",
+      "value": ""
+    },
+    {
+      "key": "newBrandEtag",
+      "value": ""
+    },
+    {
+      "key": "categoryEtag",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "id": "bb8ac533-2f54-53d0-9d4d-729da0de4df5",
+      "name": "00 Health",
+      "item": [
+        {
+          "id": "c0abbec6-df2f-5377-a436-f12bf7485e71",
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hostUrl}}/health",
+              "host": [
+                "{{hostUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cf682061-bac5-5587-a55f-144e8f854afc",
+      "name": "01 Auth",
+      "item": [
+        {
+          "id": "c75554b1-c7b7-574a-ace2-bea71585be07",
+          "name": "Login with wrong password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"wrong-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Problem code is unauthorized\", () => pm.expect(pm.response.json().code).to.eql(\"unauthorized\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "83530daa-4d5f-5a27-b319-5115c749cb99",
+          "name": "Login as viewer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{viewerEmail}}\",\n  \"password\": \"{{viewerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"viewerToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "479dd794-8cc8-507b-9fb2-5ac9bb763864",
+          "name": "Login as admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Returns bearer token and user\", () => {",
+                  "  pm.expect(body.tokenType).to.eql(\"Bearer\");",
+                  "  pm.expect(body.user.role).to.eql(\"Admin\");",
+                  "});",
+                  "pm.test(\"Sets httpOnly refresh cookie\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/refresh_token=.*httponly/i));",
+                  "pm.collectionVariables.set(\"accessToken\", body.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "5d989fb1-c2b2-557e-b4de-7f6f77af8e64",
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Is admin\", () => pm.expect(pm.response.json().email).to.eql(pm.environment.get(\"adminEmail\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "a6cd5804-eda9-5a93-9d2d-e2887c02539e",
+          "name": "Refresh access token (cookie)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"accessToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "77bbfd1c-b272-5f4e-9209-e3de3b6797d5",
+          "name": "Anonymous request is rejected",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "871c684f-bf62-5f3d-b903-239b3446353d",
+      "name": "02 Catalog lookups",
+      "item": [
+        {
+          "id": "cbef7fec-ce5c-5a7a-a162-26cf6c4399c9",
+          "name": "Category tree",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const flatten = (nodes) => nodes.flatMap((n) => [n, ...flatten(n.children)]);",
+                  "const tees = flatten(pm.response.json()).find((c) => c.slug === \"men-t-shirts\");",
+                  "pm.test(\"Contains T-Shirts category\", () => pm.expect(tees).to.be.an(\"object\"));",
+                  "pm.collectionVariables.set(\"categoryId\", tees.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "0428a6d5-7864-5f6b-ad41-5e8b681b66da",
+          "name": "Category attributes (dynamic schema)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}/attributes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{categoryId}}",
+                "attributes"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const axes = pm.response.json().filter((a) => a.isVariantAxis).map((a) => a.code);",
+                  "pm.test(\"Variant axes are size and color\", () => pm.expect(axes).to.have.members([\"size\", \"color\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "114e38c1-9efc-5b1b-bf78-5ee5c9c53753",
+          "name": "Brands",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"brandId\", pm.response.json()[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6771c841-6a06-5704-aa9b-9763ab160de3",
+          "name": "Attribute definitions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/attribute-definitions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "attribute-definitions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has attributes\", () => pm.expect(pm.response.json().length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a13db676-e3d7-5394-b170-101bbe71b9d3",
+      "name": "03 Products",
+      "item": [
+        {
+          "id": "8bebff3f-67b9-5166-a3cb-0d86a1d8bb11",
+          "name": "Create product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{createKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Tee {{runId}}\",\n  \"description\": \"Created by the Postman collection.\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"basePrice\": 199000,\n  \"currency\": \"VND\",\n  \"attributes\": {\n    \"material\": \"Cotton\",\n    \"fit\": \"Regular\",\n    \"is_sustainable\": true\n  },\n  \"variants\": [\n    {\n      \"sku\": \"PM-{{runId}}-M-BLACK\",\n      \"price\": 199000,\n      \"stockQuantity\": 10,\n      \"options\": {\n        \"size\": \"M\",\n        \"color\": \"Black\"\n      }\n    },\n    {\n      \"sku\": \"PM-{{runId}}-L-BLACK\",\n      \"price\": 209000,\n      \"stockQuantity\": 5,\n      \"options\": {\n        \"size\": \"L\",\n        \"color\": \"Black\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"createKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Has ETag and Location\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\"\\d+\"$/);",
+                  "  pm.expect(pm.response.headers.get(\"Location\")).to.include(body.id);",
+                  "});",
+                  "pm.test(\"Starts as draft with normalized SKUs\", () => {",
+                  "  pm.expect(body.status).to.eql(\"Draft\");",
+                  "  pm.expect(body.variants.map((v) => v.sku)).to.include(`PM-${pm.collectionVariables.get(\"runId\")}-M-BLACK`.toUpperCase());",
+                  "});",
+                  "pm.collectionVariables.set(\"productId\", body.id);",
+                  "pm.collectionVariables.set(\"productSlug\", body.slug);",
+                  "const mediumBlack = body.variants.find((v) => v.sku.endsWith(\"-M-BLACK\"));",
+                  "pm.collectionVariables.set(\"variantId\", mediumBlack.id);",
+                  "pm.collectionVariables.set(\"productEtag\", pm.response.headers.get(\"ETag\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d989a2bc-1c47-5bbb-bc18-c626f2f699ca",
+          "name": "Replay create with same Idempotency-Key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{createKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Tee {{runId}}\",\n  \"description\": \"Created by the Postman collection.\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"basePrice\": 199000,\n  \"currency\": \"VND\",\n  \"attributes\": {\n    \"material\": \"Cotton\",\n    \"fit\": \"Regular\",\n    \"is_sustainable\": true\n  },\n  \"variants\": [\n    {\n      \"sku\": \"PM-{{runId}}-M-BLACK\",\n      \"price\": 199000,\n      \"stockQuantity\": 10,\n      \"options\": {\n        \"size\": \"M\",\n        \"color\": \"Black\"\n      }\n    },\n    {\n      \"sku\": \"PM-{{runId}}-L-BLACK\",\n      \"price\": 209000,\n      \"stockQuantity\": 5,\n      \"options\": {\n        \"size\": \"L\",\n        \"color\": \"Black\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Replayed the original product\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Idempotent-Replayed\")).to.eql(\"true\");",
+                  "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"productId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "843c6d97-9cdb-5af2-ba4c-e85ed185041f",
+          "name": "Reuse Idempotency-Key with different body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{createKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Different body {{runId}}\",\n  \"description\": \"Created by the Postman collection.\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"basePrice\": 199000,\n  \"currency\": \"VND\",\n  \"attributes\": {\n    \"material\": \"Cotton\",\n    \"fit\": \"Regular\",\n    \"is_sustainable\": true\n  },\n  \"variants\": [\n    {\n      \"sku\": \"PM-{{runId}}-M-BLACK\",\n      \"price\": 199000,\n      \"stockQuantity\": 10,\n      \"options\": {\n        \"size\": \"M\",\n        \"color\": \"Black\"\n      }\n    },\n    {\n      \"sku\": \"PM-{{runId}}-L-BLACK\",\n      \"price\": 209000,\n      \"stockQuantity\": 5,\n      \"options\": {\n        \"size\": \"L\",\n        \"color\": \"Black\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem code is idempotency_key_reused\", () => pm.expect(pm.response.json().code).to.eql(\"idempotency_key_reused\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "87c1a5dc-940e-55e8-a030-42bb6bc417ee",
+          "name": "Create with duplicate SKU",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate SKU {{runId}}\",\n  \"description\": \"Created by the Postman collection.\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"basePrice\": 199000,\n  \"currency\": \"VND\",\n  \"attributes\": {\n    \"material\": \"Cotton\",\n    \"fit\": \"Regular\",\n    \"is_sustainable\": true\n  },\n  \"variants\": [\n    {\n      \"sku\": \"PM-{{runId}}-M-BLACK\",\n      \"price\": 199000,\n      \"stockQuantity\": 10,\n      \"options\": {\n        \"size\": \"M\",\n        \"color\": \"Black\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error on sku\", () => pm.expect(pm.response.json().errors).to.have.property(\"sku\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "ee4bcc1e-d6d3-5b2f-95ce-cde60c49b8e6",
+          "name": "Create with missing required attribute",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Missing material {{runId}}\",\n  \"description\": \"Created by the Postman collection.\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"basePrice\": 199000,\n  \"currency\": \"VND\",\n  \"attributes\": {\n    \"fit\": \"Slim\"\n  },\n  \"variants\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error on attributes.material\", () => pm.expect(pm.response.json().errors).to.have.property(\"attributes.material\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "ddb295a6-ca5a-5240-9c71-75bd333c1c47",
+          "name": "Create with invalid variant option",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bad option {{runId}}\",\n  \"description\": \"Created by the Postman collection.\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"basePrice\": 199000,\n  \"currency\": \"VND\",\n  \"attributes\": {\n    \"material\": \"Cotton\",\n    \"fit\": \"Regular\",\n    \"is_sustainable\": true\n  },\n  \"variants\": [\n    {\n      \"sku\": \"PM-{{runId}}-BAD\",\n      \"price\": 1,\n      \"stockQuantity\": 1,\n      \"options\": {\n        \"size\": \"XXXL\",\n        \"color\": \"Black\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error on variants[0].options.size\", () => pm.expect(pm.response.json().errors).to.have.property(\"variants[0].options.size\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "5a8810ef-f39c-502f-bf3c-ee00d4454e82",
+          "name": "Get product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"productEtag\", pm.response.headers.get(\"ETag\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "a9703aa6-2377-5398-823d-d7968516ac5d",
+          "name": "Get product with If-None-Match",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "If-None-Match",
+                "value": "{{productEtag}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 304\", () => pm.response.to.have.status(304));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f58b0876-3a11-5c9b-82ed-6bfe816fb2ba",
+          "name": "Get product by slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/by-slug/{{productSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "by-slug",
+                "{{productSlug}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6156f8a4-5c11-5683-824d-b4f6cc624ba5",
+          "name": "Update without If-Match",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Tee {{runId}} Updated\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"basePrice\": 219000,\n  \"currency\": \"VND\",\n  \"attributes\": {\n    \"material\": \"Linen\",\n    \"fit\": \"Relaxed\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 428\", () => pm.response.to.have.status(428));",
+                  "pm.test(\"Problem code is precondition_required\", () => pm.expect(pm.response.json().code).to.eql(\"precondition_required\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "c32206a4-8e1c-524e-8e73-46b4225efc3d",
+          "name": "Update with stale If-Match",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "\"1\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Tee {{runId}} Updated\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"basePrice\": 219000,\n  \"currency\": \"VND\",\n  \"attributes\": {\n    \"material\": \"Linen\",\n    \"fit\": \"Relaxed\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 412\", () => pm.response.to.have.status(412));",
+                  "pm.test(\"Problem code is precondition_failed\", () => pm.expect(pm.response.json().code).to.eql(\"precondition_failed\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "07cee1b2-956d-5f01-9b48-c63533914687",
+          "name": "Update product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{productEtag}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Tee {{runId}} Updated\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"basePrice\": 219000,\n  \"currency\": \"VND\",\n  \"attributes\": {\n    \"material\": \"Linen\",\n    \"fit\": \"Relaxed\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Name updated\", () => pm.expect(pm.response.json().name).to.include(\"Updated\"));",
+                  "pm.collectionVariables.set(\"productEtag\", pm.response.headers.get(\"ETag\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6d3fb7a9-a74f-5d41-abbd-53de01136304",
+          "name": "Activate product",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{productEtag}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Is active\", () => pm.expect(pm.response.json().status).to.eql(\"Active\"));",
+                  "pm.collectionVariables.set(\"productEtag\", pm.response.headers.get(\"ETag\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "ef471756-3c48-547b-9725-b7c938550ce4",
+          "name": "List products with filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?page=1&pageSize=20&status=Active&attributes[material]=linen&sort=-price",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                },
+                {
+                  "key": "status",
+                  "value": "Active"
+                },
+                {
+                  "key": "attributes[material]",
+                  "value": "linen"
+                },
+                {
+                  "key": "sort",
+                  "value": "-price"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const page = pm.response.json();",
+                  "pm.test(\"Returns paged result containing the product\", () => {",
+                  "  pm.expect(page).to.include.keys(\"items\", \"page\", \"pageSize\", \"totalCount\", \"totalPages\");",
+                  "  pm.expect(page.items.map((p) => p.id)).to.include(pm.collectionVariables.get(\"productId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "18c5c151-4d09-5120-93ea-0a262efc116e",
+          "name": "Search products by SKU",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?search=pm-{{runId}}-m-black",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "pm-{{runId}}-m-black"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Finds product by SKU\", () => pm.expect(pm.response.json().items.map((p) => p.id)).to.eql([pm.collectionVariables.get(\"productId\")]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "60892589-0483-57d7-a689-0e174786598e",
+          "name": "List with page size above limit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?pageSize=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error on pageSize\", () => pm.expect(pm.response.json().errors).to.have.property(\"pageSize\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d8598bb4-b51f-5ab6-b844-8da05d3402f9",
+      "name": "04 Variants and stock",
+      "item": [
+        {
+          "id": "a399be70-3308-5474-9f29-86628acc68de",
+          "name": "Add variant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/variants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "variants"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"PM-{{runId}}-S-WHITE\",\n  \"price\": 199000,\n  \"stockQuantity\": 3,\n  \"options\": {\n    \"size\": \"S\",\n    \"color\": \"White\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"extraVariantId\", pm.response.json().id);",
+                  "pm.collectionVariables.set(\"extraVariantEtag\", pm.response.headers.get(\"ETag\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "48ad462f-c463-56a4-a0bc-bbd7d4107bd9",
+          "name": "Add variant with existing options",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/variants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "variants"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"PM-{{runId}}-DUP\",\n  \"price\": 199000,\n  \"stockQuantity\": 1,\n  \"options\": {\n    \"color\": \"black\",\n    \"size\": \"m\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Problem code is variant.duplicate_options\", () => pm.expect(pm.response.json().code).to.eql(\"variant.duplicate_options\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "b17fac86-0ff2-5f5a-be7d-d350a2e8321f",
+          "name": "Update variant price",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{extraVariantEtag}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/variants/{{extraVariantId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "variants",
+                "{{extraVariantId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"PM-{{runId}}-S-WHITE\",\n  \"price\": 189000,\n  \"options\": {\n    \"size\": \"S\",\n    \"color\": \"White\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"extraVariantEtag\", pm.response.headers.get(\"ETag\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "74bdc0c6-db4c-5b2f-85ac-14dd4ed17600",
+          "name": "Decrease stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{stockKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/variants/{{variantId}}/stock-adjustments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "variants",
+                "{{variantId}}",
+                "stock-adjustments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"delta\": -3,\n  \"reason\": \"Online order\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"stockKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Stock is 7\", () => pm.expect(pm.response.json().stockQuantity).to.eql(7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "a3d159f0-1b91-581e-b33a-b469e826829f",
+          "name": "Replay stock adjustment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{stockKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/variants/{{variantId}}/stock-adjustments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "variants",
+                "{{variantId}}",
+                "stock-adjustments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"delta\": -3,\n  \"reason\": \"Online order\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Applied only once\", () => pm.expect(pm.response.json().stockQuantity).to.eql(7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "b2d08e10-84ff-5d64-952d-c4ba1b6dd51a",
+          "name": "Decrease below zero",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/variants/{{variantId}}/stock-adjustments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "variants",
+                "{{variantId}}",
+                "stock-adjustments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"delta\": -100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Problem code is variant.insufficient_stock\", () => pm.expect(pm.response.json().code).to.eql(\"variant.insufficient_stock\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "1cd44528-79df-504a-819c-c4611139b9d9",
+          "name": "Delete variant",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{extraVariantEtag}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/variants/{{extraVariantId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "variants",
+                "{{extraVariantId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8ffa4459-1b8e-58c1-a253-859dd6fe273d",
+      "name": "05 Images",
+      "item": [
+        {
+          "id": "3987c5c0-ce90-5e8d-a297-bd4f0a066fe6",
+          "name": "Upload image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/images",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "images"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "assets/sample.png",
+                  "contentType": "image/png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const image = pm.response.json();",
+                  "pm.test(\"First image is primary\", () => pm.expect(image.isPrimary).to.eql(true));",
+                  "pm.collectionVariables.set(\"imageId\", image.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "dddceb1d-17c9-573f-811f-819c432ce4c5",
+          "name": "Upload non-image file",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/images",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "images"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "assets/not-an-image.txt",
+                  "contentType": "image/png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error on file\", () => pm.expect(pm.response.json().errors).to.have.property(\"file\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "915c24e8-ec4a-5285-b624-bac7d95f8f7a",
+          "name": "Reorder images",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/images/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "images",
+                "order"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imageIds\": [\n    \"{{imageId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "b98c0e95-9c96-53a9-9cf5-e7152e9528b9",
+          "name": "Delete image",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}/images/{{imageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}",
+                "images",
+                "{{imageId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6dea7f84-1371-5c44-a277-e3ccd1ea54fa",
+      "name": "06 Authorization",
+      "item": [
+        {
+          "id": "d8a1e85b-05a2-5ad4-9e90-b4c71a7eaaa6",
+          "name": "Viewer can read products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{viewerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "dd85b61c-e7a5-5a48-8b7c-7c5c45ced7da",
+          "name": "Viewer cannot create products",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Viewer {{runId}}\",\n  \"description\": \"Created by the Postman collection.\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"brandId\": \"{{brandId}}\",\n  \"basePrice\": 199000,\n  \"currency\": \"VND\",\n  \"attributes\": {\n    \"material\": \"Cotton\",\n    \"fit\": \"Regular\",\n    \"is_sustainable\": true\n  },\n  \"variants\": [\n    {\n      \"sku\": \"PM-{{runId}}-M-BLACK\",\n      \"price\": 199000,\n      \"stockQuantity\": 10,\n      \"options\": {\n        \"size\": \"M\",\n        \"color\": \"Black\"\n      }\n    },\n    {\n      \"sku\": \"PM-{{runId}}-L-BLACK\",\n      \"price\": 209000,\n      \"stockQuantity\": 5,\n      \"options\": {\n        \"size\": \"L\",\n        \"color\": \"Black\"\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{viewerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b8fdb1b0-c127-54d6-92f1-945cbfedc425",
+      "name": "07 Lookup management",
+      "item": [
+        {
+          "id": "464392b6-1ec6-5912-90ad-89bc6de06e2d",
+          "name": "Create brand",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Brand {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"newBrandId\", pm.response.json().id);",
+                  "pm.collectionVariables.set(\"newBrandEtag\", pm.response.headers.get(\"ETag\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "b38660d9-e2fe-5e58-87cc-1c0831af467d",
+          "name": "Create brand with duplicate name",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Brand {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error on slug\", () => pm.expect(pm.response.json().errors).to.have.property(\"slug\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "b7d24e1e-6dee-5f10-8731-ae15678eaea0",
+          "name": "Delete brand",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{newBrandEtag}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/brands/{{newBrandId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands",
+                "{{newBrandId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f25f72c5-c204-583f-bd8a-294d49ec321f",
+          "name": "Get category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{categoryId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"categoryEtag\", pm.response.headers.get(\"ETag\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "30d54e21-57a0-54e5-8826-a511b4c8eed4",
+          "name": "Delete category that has products",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{categoryEtag}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{categoryId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f225205c-1a46-57ff-8e1a-c897d3b5e21a",
+      "name": "08 Cleanup",
+      "item": [
+        {
+          "id": "fdbbd8e5-8420-5450-a863-311519457f51",
+          "name": "Get product before delete",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"productEtag\", pm.response.headers.get(\"ETag\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d9b33e2c-7f12-53b0-858d-65b6e76d5355",
+          "name": "Delete product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{productEtag}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "35e70d9e-f702-5270-ba94-1d144385ab77",
+          "name": "Get deleted product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Problem code is not_found\", () => pm.expect(pm.response.json().code).to.eql(\"not_found\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "2f57f559-a643-52c1-8857-10d2b9604b67",
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "476d1432-a85e-5571-98cd-9ab0cafd3979",
+          "name": "Refresh after logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
