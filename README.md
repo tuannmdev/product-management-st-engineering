@@ -2,8 +2,8 @@
 
 Product catalog management for a fashion e-commerce shop, built for the .NET Developer home test:
 
-- **[BE/](BE/)**: Part 4, the back-end. A .NET 10 REST API with PostgreSQL, Redis and S3-compatible image storage, designed for strong consistency and horizontal scalability.
-- **[FE/](FE/)**: Part 5, the front-end. A React 19 + TypeScript admin app built with Material UI and TanStack Query on top of that API.
+- **[BE/](BE/)**: The back-end. A .NET 10 REST API with PostgreSQL, Redis and S3-compatible image storage, designed for strong consistency and horizontal scalability.
+- **[FE/](FE/)**: The front-end. A React 19 + TypeScript admin app built with Material UI and TanStack Query on top of that API.
 
 Admins manage products with size/colour variants, stock, images, categories, brands and category-specific attributes; viewers get read-only access.
 
@@ -51,13 +51,13 @@ Stop with `docker compose down`; add `-v` to also delete the data.
 
 ```
 .
-├── BE/                  Back-end (Part 4)
+├── BE/                  Back-end
 │   ├── src/             Domain, Application, Infrastructure, Api projects
 │   ├── tests/           Unit and integration tests
 │   ├── postman/         Postman collection and environment
 │   ├── docs/            Database design
 │   └── README.md
-├── FE/                  Front-end (Part 5)
+├── FE/                  Front-end
 │   ├── src/
 │   └── README.md
 ├── docker-compose.yml   Runs the whole system
@@ -67,7 +67,7 @@ Stop with `docker compose down`; add `-v` to also delete the data.
 
 ## Where to find each deliverable
 
-### Part 4: back-end
+### Back-end
 
 | Requirement | Location |
 |---|---|
@@ -81,7 +81,7 @@ Stop with `docker compose down`; add `-v` to also delete the data.
 | Limitations and future improvements | [BE/README.md – Limitations and future improvements](BE/README.md#limitations-and-future-improvements) |
 | Code | [BE/src/](BE/src/), tests in [BE/tests/](BE/tests/) |
 
-### Part 5: front-end
+### Front-end
 
 All items are documented in [FE/README.md](FE/README.md):
 

@@ -1,6 +1,6 @@
 # Product Catalog API (Back-end)
 
-REST API for managing the product catalog of a fashion e-commerce shop: products with size/colour variants, stock, images, categories, brands and category-specific attributes. This folder is the answer to **Part 4** of the .NET Developer home test.
+REST API for managing the product catalog of a fashion e-commerce shop: products with size/colour variants, stock, images, categories, brands and category-specific attributes.
 
 The main design goals were **strong consistency** (prices, stock and SKUs can never end up in an invalid state, even under concurrent requests), **horizontal scalability** (stateless API, shared cache) and **explicit handling of edge cases** (every failure has a defined status code and a machine-readable error code).
 

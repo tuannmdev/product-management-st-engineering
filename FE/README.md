@@ -83,8 +83,6 @@ The API must allow the front-end origin in CORS with credentials, because the re
 
 ## Project structure
 
-The layout follows [bulletproof-react](https://github.com/alan2207/bulletproof-react):
-
 ```
 src/
 ├── app/            App shell: providers, router, theme, route modules
