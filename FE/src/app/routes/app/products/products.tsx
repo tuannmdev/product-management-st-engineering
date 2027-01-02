@@ -10,6 +10,7 @@ import { paths } from "@/config/paths";
 import { getBrandsQueryOptions, useBrands } from "@/features/brands/api/get-brands";
 import { getCategoriesQueryOptions, useCategories } from "@/features/categories/api/get-categories";
 import { toCategoryOptions } from "@/features/categories/utils/flatten-categories";
+import { getCategoryAttributesQueryOptions } from "@/features/products/api/get-category-attributes";
 import { getProductsQueryOptions } from "@/features/products/api/get-products";
 import { ProductsFilter } from "@/features/products/components/products-filter";
 import { ProductsList } from "@/features/products/components/products-list";
@@ -26,6 +27,9 @@ export const clientLoader =
     void queryClient.prefetchQuery(getProductsQueryOptions(params));
     void queryClient.prefetchQuery(getCategoriesQueryOptions());
     void queryClient.prefetchQuery(getBrandsQueryOptions());
+    if (params.categoryId) {
+      void queryClient.prefetchQuery(getCategoryAttributesQueryOptions(params.categoryId));
+    }
     return null;
   };
 

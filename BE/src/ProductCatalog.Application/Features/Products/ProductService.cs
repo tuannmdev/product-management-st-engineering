@@ -419,7 +419,7 @@ public class ProductService(
             Sort = query.Sort ?? ProductRules.DefaultSort,
             Attributes = query.Attributes?
                 .OrderBy(a => a.Key, StringComparer.Ordinal)
-                .Select(a => $"{a.Key}={a.Value.Trim().ToLowerInvariant()}")
+                .Select(a => $"{a.Key}={a.Value.Trim()}")
                 .ToArray()
         };
 

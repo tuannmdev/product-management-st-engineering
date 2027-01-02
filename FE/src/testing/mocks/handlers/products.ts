@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 
-import { PRODUCT_STATUSES, type ProductStatus } from "@/types/catalog";
+import { PRODUCT_STATUSES, type AttributeValue, type ProductStatus } from "@/types/catalog";
 
 import {
   findProduct,
@@ -9,7 +9,7 @@ import {
   validateProductAttributes,
   validateVariantOptions,
 } from "../catalog-rules";
-import type { MockProduct, MockVariant } from "../catalog-seed";
+import type { MockAttributeDefinition, MockProduct, MockVariant } from "../catalog-seed";
 import { getDescendantCategoryIds, toProductDetails, toProductListItem } from "../catalog-views";
 import { db, persistDb } from "../db";
 import { withIdempotency } from "../idempotency";
@@ -76,6 +76,67 @@ const matchesSearch = (product: MockProduct, search: string) => {
     product.variants.some((variant) => variant.sku.toLowerCase().includes(term))
   );
 };
+
+type AttributeFilter = {
+  code: string;
+  isVariantAxis: boolean;
+  value: AttributeValue;
+};
+
+const MAX_ATTRIBUTE_FILTERS = 10;
+const ATTRIBUTE_PARAM_PATTERN = /^attributes\[(.+)\]$/;
+
+const parseFilterValue = (definition: MockAttributeDefinition, raw: string) => {
+  const value = raw.trim();
+  switch (definition.dataType) {
+    case "Text":
+      return value || undefined;
+    case "Number": {
+      const parsed = Number(value);
+      return value && Number.isFinite(parsed) ? parsed : undefined;
+    }
+    case "Boolean":
+      return ["true", "false"].includes(value.toLowerCase())
+        ? value.toLowerCase() === "true"
+        : undefined;
+    default:
+      return definition.allowedValues.find(
+        (allowed) => allowed.toLowerCase() === value.toLowerCase(),
+      );
+  }
+};
+
+const parseAttributeFilters = (query: URLSearchParams, errors: Record<string, string[]>) => {
+  const filters: AttributeFilter[] = [];
+  for (const [key, raw] of query.entries()) {
+    const code = ATTRIBUTE_PARAM_PATTERN.exec(key)?.[1];
+    if (!code) {
+      continue;
+    }
+    const definition = db.attributeDefinitions.find((item) => item.code === code);
+    if (!definition) {
+      errors[`attributes.${code}`] = [`'${code}' is not a known attribute.`];
+      continue;
+    }
+    const value = parseFilterValue(definition, raw);
+    if (value === undefined) {
+      errors[`attributes.${code}`] = [`'${raw}' is not a valid value for '${definition.name}'.`];
+      continue;
+    }
+    filters.push({ code, isVariantAxis: definition.isVariantAxis, value });
+  }
+  if (filters.length > MAX_ATTRIBUTE_FILTERS) {
+    errors.attributes = [`At most ${MAX_ATTRIBUTE_FILTERS} attribute filters are supported.`];
+  }
+  return filters;
+};
+
+const matchesAttributes = (product: MockProduct, filters: AttributeFilter[]) =>
+  filters.every((filter) =>
+    filter.isVariantAxis
+      ? product.variants.some((variant) => variant.options[filter.code] === filter.value)
+      : product.attributes[filter.code] === filter.value,
+  );
 
 const validateProduct = (body: SaveProductBody, current?: MockProduct) => {
   const errors: Record<string, string[]> = {};
@@ -206,6 +267,7 @@ export const productHandlers = [
     if (!SORTERS[sort]) {
       errors.sort = [`Sort must be one of: ${Object.keys(SORTERS).join(", ")}.`];
     }
+    const attributeFilters = parseAttributeFilters(query, errors);
     if (Object.keys(errors).length > 0) {
       return validationProblem(errors);
     }
@@ -222,6 +284,7 @@ export const productHandlers = [
       .filter((product) => !status || product.status === status)
       .filter((product) => minPrice === undefined || product.basePrice >= minPrice)
       .filter((product) => maxPrice === undefined || product.basePrice <= maxPrice)
+      .filter((product) => matchesAttributes(product, attributeFilters))
       .sort((left, right) => SORTERS[sort](left, right) || left.id.localeCompare(right.id));
 
     const start = (page - 1) * pageSize;

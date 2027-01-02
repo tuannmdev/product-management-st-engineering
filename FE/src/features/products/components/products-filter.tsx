@@ -10,6 +10,8 @@ import { PRODUCT_STATUSES } from "@/types/catalog";
 
 import type { ProductFilterChanges } from "../hooks/use-product-filters";
 
+import { AttributeFilters } from "./attribute-filters";
+
 type ProductsFilterProps = {
   params: ProductListParams;
   categoryOptions: readonly SelectOption[];
@@ -209,6 +211,13 @@ export const ProductsFilter = ({
           Clear
         </Button>
       </Grid>
+      {params.categoryId && (
+        <AttributeFilters
+          categoryId={params.categoryId}
+          values={params.attributes}
+          onChange={(attributes) => onChange({ attributes })}
+        />
+      )}
     </Grid>
   );
 };

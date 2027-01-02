@@ -8,6 +8,7 @@ export type ProductListParams = {
   minPrice?: number;
   maxPrice?: number;
   sort?: string;
+  attributes?: Record<string, string>;
 };
 
 export const queryKeys = {
