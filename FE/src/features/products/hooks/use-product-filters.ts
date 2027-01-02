@@ -16,6 +16,9 @@ export const SORT_OPTIONS = [
   "-createdAt",
 ] as const;
 export const DEFAULT_SORT = "-createdAt";
+export const MAX_ATTRIBUTE_FILTERS = 10;
+
+const ATTRIBUTE_PARAM_PATTERN = /^attributes\[([A-Za-z0-9_-]{1,64})\]$/;
 
 const blankToUndefined = (value: unknown) =>
   value === null || value === undefined || value === "" ? undefined : value;
@@ -43,17 +46,33 @@ const filtersSchema = z.object({
   sort: z.enum(SORT_OPTIONS).catch(DEFAULT_SORT),
 });
 
+const parseAttributeFilters = (searchParams: URLSearchParams) => {
+  const attributes: Record<string, string> = {};
+  for (const [key, value] of searchParams.entries()) {
+    const code = ATTRIBUTE_PARAM_PATTERN.exec(key)?.[1];
+    const trimmed = value.trim();
+    if (!code || !trimmed || code in attributes) {
+      continue;
+    }
+    if (Object.keys(attributes).length === MAX_ATTRIBUTE_FILTERS) {
+      break;
+    }
+    attributes[code] = trimmed.slice(0, 200);
+  }
+  return Object.keys(attributes).length > 0 ? attributes : undefined;
+};
+
 export const parseProductFilters = (searchParams: URLSearchParams): ProductListParams => {
   const raw = Object.fromEntries(searchParams.entries());
   const parsed = filtersSchema.parse(raw);
-  if (
+  const attributes = parsed.categoryId ? parseAttributeFilters(searchParams) : undefined;
+  const maxPrice =
     parsed.minPrice !== undefined &&
     parsed.maxPrice !== undefined &&
     parsed.maxPrice < parsed.minPrice
-  ) {
-    return { ...parsed, maxPrice: undefined };
-  }
-  return parsed;
+      ? undefined
+      : parsed.maxPrice;
+  return { ...parsed, maxPrice, attributes };
 };
 
 export type ProductFilterChanges = Partial<Omit<ProductListParams, "page" | "pageSize">>;
@@ -62,6 +81,12 @@ const toSearchParams = (params: ProductListParams) => {
   const next = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value === undefined || value === null || value === "") {
+      return;
+    }
+    if (key === "attributes") {
+      Object.entries(value as Record<string, string>).forEach(([code, attributeValue]) =>
+        next.set(`attributes[${code}]`, attributeValue),
+      );
       return;
     }
     if (key === "page" && value === 1) {
@@ -85,7 +110,17 @@ export const useProductFilters = () => {
   const setFilters = useCallback(
     (changes: ProductFilterChanges) =>
       setSearchParams(
-        (current) => toSearchParams({ ...parseProductFilters(current), ...changes, page: 1 }),
+        (current) => {
+          const previous = parseProductFilters(current);
+          const categoryChanged =
+            "categoryId" in changes && changes.categoryId !== previous.categoryId;
+          return toSearchParams({
+            ...previous,
+            ...(categoryChanged ? { attributes: undefined } : {}),
+            ...changes,
+            page: 1,
+          });
+        },
         {
           replace: true,
         },
@@ -121,7 +156,8 @@ export const useProductFilters = () => {
     params.brandId ||
     params.status ||
     params.minPrice !== undefined ||
-    params.maxPrice !== undefined
+    params.maxPrice !== undefined ||
+    params.attributes
   );
 
   return { params, setFilters, setPagination, resetFilters, hasActiveFilters };

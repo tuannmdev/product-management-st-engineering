@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders } from "axios";
 
 import { ApiError } from "../api-error";
-import { applyProblemToForm, toApiError } from "../problem-details";
+import { applyProblemToForm, getErrorMessage, toApiError } from "../problem-details";
 
 const axiosErrorWith = (status: number, data: unknown) =>
   new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, undefined, {
@@ -43,6 +43,21 @@ describe("toApiError", () => {
 
     expect(error.status).toBe(502);
     expect(error.message).toBe("Request failed");
+  });
+});
+
+describe("getErrorMessage", () => {
+  it.each([
+    ["attributes", "At most 10 attribute filters are supported."],
+    ["attributes.color", "'Purple' is not a valid value for 'Color'."],
+  ])("shows the validation message stored under %s", (key, message) => {
+    const error = axiosErrorWith(400, {
+      title: "One or more validation errors occurred.",
+      status: 400,
+      errors: { [key]: [message] },
+    });
+
+    expect(getErrorMessage(error)).toBe(message);
   });
 });
 

@@ -83,6 +83,8 @@ The API must allow the front-end origin in CORS with credentials, because the re
 
 ## Project structure
 
+The code is organised by feature, with shared code kept separate from feature code:
+
 ```
 src/
 ├── app/            App shell: providers, router, theme, route modules
@@ -118,7 +120,7 @@ src/
 |---|---|
 | Sign in | Email and password form with server error messages. |
 | Dashboard | Product counts by status (total, active, draft and archived) and catalog setup counts, each linking to the filtered list. |
-| Products | Server-side data grid with thumbnail, price range, stock, status and row actions; filters for search, category, brand, status and price range; sorting and pagination kept in the URL. |
+| Products | Server-side data grid with thumbnail, price range, stock, status and row actions; filters for search, category, brand, status and price range, plus attribute filters for the selected category; sorting and pagination kept in the URL. |
 | Product details | Overview, attributes, variants with quick stock adjustment, image gallery, status changes and deletion. |
 | Create and edit product | General information, attribute fields generated from the category, variants editor (create), image uploader with drag and drop, reorder and per-file progress (edit). |
 | Categories | Category tree with create, edit, move, delete and attribute assignment dialogs. |
@@ -166,7 +168,7 @@ src/
 - Each request lives in its own file with a fetcher, query options and a hook, so loaders, prefetching and components share the same query keys. Mutations update or invalidate the affected cache entries.
 - Models and Zod schemas are generated from the API's OpenAPI document with orval, so types follow the back-end contract. Hooks are written by hand to control headers such as `If-Match` and `Idempotency-Key`.
 - Queries use a 60 second stale time, no refetch on window focus, and one retry for network and server errors only. Mutations are never retried automatically.
-- Product filters, sorting and pagination live in the URL, so links can be shared and the back button restores the list.
+- Product filters, sorting and pagination live in the URL, so links can be shared and the back button restores the list. Attribute filters are sent as `attributes[code]=value` (up to 10) and are cleared when the category changes.
 
 ### Validating input
 
@@ -212,12 +214,14 @@ npm test
 Integration tests render the real router and providers against MSW handlers (`src/testing/mocks`), which share one mock database with the browser mock mode. They cover:
 
 - Sign-in, session refresh, and which failures keep or end the session.
-- Product list filtering from the URL, search by SKU, viewer permissions, and deletion.
+- Product list filtering from the URL, attribute filters, search by SKU, viewer permissions, and deletion.
 - Creating a product, including the idempotency key and a server-side slug conflict shown on the field.
 - Product details: stock adjustment with an idempotency key, status rules and archiving.
 - The edit form: dirty-state guard, version conflicts and reloading.
 - Brands: creation and server validation errors.
-- The dashboard summary, plus unit tests for error parsing.
+- The dashboard summary.
+
+Unit tests cover error parsing, URL filter parsing, the attribute schema builder, variant combinations, the debounce hook and the confirmation dialog.
 
 ## Docker image
 
@@ -243,6 +247,6 @@ docker run -p 3000:8080 product-catalog-fe
 | **English only.** All labels and messages are hard-coded in English. | Translations with `react-i18next`. |
 | **Server-side pagination only.** Very large catalogs are browsed page by page. | Virtualized lists or infinite scrolling where it helps. |
 | **Generated models only.** orval produces types and Zod schemas; query hooks are written by hand. | Generate React Query hooks with orval, keeping custom wrappers for `If-Match` and `Idempotency-Key`. |
-| **No attribute filter on the product list.** The API supports `attributes[code]=value`, but the list page does not expose it. | Attribute filters generated from the selected category's definitions. |
+| **Attribute filters use exact values.** Text and number attributes match the whole value, as the API does. | Range and partial-match filters once the API supports them. |
 | **Images are shown as uploaded**, without `srcset` or resized formats. | Responsive images once the API generates thumbnails and WebP variants. |
 | **No offline support.** | A service worker for caching the app shell and lookups (PWA). |

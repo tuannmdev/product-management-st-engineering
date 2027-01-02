@@ -1,6 +1,8 @@
 import { db } from "@/testing/mocks/db";
 import { renderApp, screen, waitFor, within } from "@/testing/test-utils";
 
+const T_SHIRTS_ID = "7d3e4f50-6172-4c83-8d94-b5c6d7e8f902";
+
 describe("products page", () => {
   it("narrows the list by the status in the URL", async () => {
     await renderApp("/app/products?status=Draft");
@@ -21,6 +23,47 @@ describe("products page", () => {
       expect(screen.queryByText("Essential Crew Neck Tee")).not.toBeInTheDocument(),
     );
     expect(screen.getByText("Canvas Low-Top Sneakers")).toBeInTheDocument();
+  });
+
+  it("filters by a variant attribute from the URL", async () => {
+    await renderApp(`/app/products?categoryId=${T_SHIRTS_ID}&attributes[color]=Navy`);
+
+    expect(await screen.findByText("Heritage Oxford Tee")).toBeInTheDocument();
+    expect(screen.queryByText("Essential Crew Neck Tee")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Color" })).toHaveTextContent("Navy");
+  });
+
+  it("shows the server message for an invalid attribute filter", async () => {
+    await renderApp(`/app/products?categoryId=${T_SHIRTS_ID}&attributes[color]=Purple`);
+
+    expect(await screen.findByText("Unable to load products")).toBeInTheDocument();
+    expect(screen.getByText("'Purple' is not a valid value for 'Color'.")).toBeInTheDocument();
+  });
+
+  it("applies and clears attribute filters for the selected category", async () => {
+    const { user, router } = await renderApp(`/app/products?categoryId=${T_SHIRTS_ID}`);
+    expect(await screen.findByText("Heritage Oxford Tee")).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("combobox", { name: "Sustainable material" }));
+    await user.click(await screen.findByRole("option", { name: "Yes" }));
+
+    await waitFor(() =>
+      expect(decodeURIComponent(router.state.location.search)).toContain(
+        "attributes[sustainable]=true",
+      ),
+    );
+    await waitFor(() => expect(screen.queryByText("Heritage Oxford Tee")).not.toBeInTheDocument());
+    expect(screen.getByText("Essential Crew Neck Tee")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("combobox", { name: "Sustainable material" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByText("Heritage Oxford Tee")).toBeInTheDocument();
   });
 
   it("hides write actions from viewers", async () => {
