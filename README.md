@@ -1,9 +1,9 @@
 # Product Management
 
-Product catalog management for a fashion e-commerce shop, built for the .NET Developer home test:
+Product catalog management for a fashion e-commerce shop. The repository contains two applications:
 
-- **[BE/](BE/)**: The back-end. A .NET 10 REST API with PostgreSQL, Redis and S3-compatible image storage, designed for strong consistency and horizontal scalability.
-- **[FE/](FE/)**: The front-end. A React 19 + TypeScript admin app built with Material UI and TanStack Query on top of that API.
+- **[BE/](BE/)**: the back-end. A .NET 10 REST API with PostgreSQL, Redis and S3-compatible image storage, designed for strong consistency and horizontal scalability.
+- **[FE/](FE/)**: the front-end. A React 19 + TypeScript admin app built with Material UI and TanStack Query on top of that API.
 
 Admins manage products with size/colour variants, stock, images, categories, brands and category-specific attributes; viewers get read-only access.
 
@@ -65,11 +65,11 @@ Stop with `docker compose down`; add `-v` to also delete the data.
 └── LICENSE
 ```
 
-## Where to find each deliverable
+## Documentation
 
 ### Back-end
 
-| Requirement | Location |
+| Topic | Location |
 |---|---|
 | Approach | [BE/README.md – Approach](BE/README.md#approach), [Architecture](BE/README.md#architecture) |
 | Database design | [BE/docs/database.md](BE/docs/database.md) (ERD, tables, indexes, why PostgreSQL with JSONB) |
@@ -83,9 +83,7 @@ Stop with `docker compose down`; add `-v` to also delete the data.
 
 ### Front-end
 
-All items are documented in [FE/README.md](FE/README.md):
-
-| Requirement | Location |
+| Topic | Location |
 |---|---|
 | Project structure | [FE/README.md – Project structure](FE/README.md#project-structure) |
 | UI layout | [FE/README.md – UI layout](FE/README.md#ui-layout) |
@@ -102,7 +100,7 @@ All items are documented in [FE/README.md](FE/README.md):
 | BE unit tests | `dotnet test BE/tests/ProductCatalog.UnitTests` | 102 tests |
 | BE integration tests (real PostgreSQL and Redis via Testcontainers, needs Docker) | `dotnet test BE/tests/ProductCatalog.IntegrationTests` | 48 tests |
 | API end-to-end (with the stack running) | `postman collection run BE/postman/ProductCatalog.postman_collection.json -e BE/postman/local.postman_environment.json --working-dir BE/postman` | 50 requests, 79 assertions |
-| FE tests | `npm ci && npm test` in `FE/` | 32 tests |
+| FE tests | `npm ci && npm test` in `FE/` | 62 tests |
 | FE lint and type-check | `npm run lint && npm run check-types` in `FE/` | no errors |
 
 Running the BE tests requires the .NET 10 SDK; running the FE tools requires Node.js 22.12 or newer.
